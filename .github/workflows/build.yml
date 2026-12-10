@@ -1,4 +1,4 @@
-name: Build munch MIUI kernel
+name: Build alioth MIUI kernel
 
 # 目标：Xiaomi munch (POCO F4 / Redmi K40S, SM8250) 的 MIUI/HyperOS 底包内核
 # 主产物：SukiSU-Nova (builtin) + SUSFS v2.4.0（SUSFS Inline Hook）
@@ -31,7 +31,7 @@ env:
   TOOLCHAIN_DIR: ${{ github.workspace }}/toolchain
   BASE_REPO: liyafe1997/kernel_xiaomi_sm8250_mod
   BASE_REF: android15-lineage22-mod
-  DEVICE: munch
+  DEVICE: alioth
   # 与 ROM 里厂商 .ko 的 vermagic 完全一致，不能改。
   # 末尾的 '+' 是因为原构建树是 dirty 的（setlocalversion 会补 '+'），
   # 我们用 tarball 构建没有 git，所以直接把 '+' 写进 LOCALVERSION。
@@ -46,7 +46,7 @@ jobs:
       matrix:
         # nova240 = 主产物（Nova + SUSFS 2.4.0 inline hook）
         # vanilla = 对照产物（无 KSU/SUSFS），只用来判断卡一屏是不是 KSU/SUSFS 引起
-        variant: [vanilla, novaFix]
+        variant: [vanilla, novaFix, nova300]
     steps:
       - name: Maximize build space
         uses: easimon/maximize-build-space@master
@@ -117,6 +117,7 @@ jobs:
           if [ "${{ matrix.variant }}" = "novaFix" ]; then
             NOVA_URL=https://github.com/SukiSU-Nova/SukiSU-Nova.git
           elif [ "${{ matrix.variant }}" = "nova300" ]; then
+            NOVA_URL=https://github.com/SukiSU-Nova/SukiSU-Nova.git
             NOVA_REF=v3.0.0
           fi
           echo "Nova source: $NOVA_URL @ $NOVA_REF"

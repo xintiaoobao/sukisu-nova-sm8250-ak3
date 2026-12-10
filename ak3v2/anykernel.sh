@@ -4,13 +4,14 @@
 ### AnyKernel setup
 # global properties
 properties() { '
-kernel.string=APTKernel by ApartTUSITU @ AstideLabs
+kernel.string=RedWind alioth kernel (SukiSU-Nova + SUSFS)
 do.devicecheck=1
 do.modules=0
 do.systemless=1
 do.cleanup=1
 do.cleanuponabort=0
-device.name1=munch
+device.name1=alioth
+device.name2=aliothin
 supported.versions=
 supported.patchlevels=
 supported.vendorpatchlevels=
