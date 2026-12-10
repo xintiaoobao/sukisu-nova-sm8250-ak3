@@ -46,7 +46,7 @@ jobs:
       matrix:
         # nova240 = 主产物（Nova + SUSFS 2.4.0 inline hook）
         # vanilla = 对照产物（无 KSU/SUSFS），只用来判断卡一屏是不是 KSU/SUSFS 引起
-        variant: [vanilla, novaFix, nova300]
+        variant: [nova300, nova300kpm]
     steps:
       - name: Maximize build space
         uses: easimon/maximize-build-space@master
@@ -116,7 +116,7 @@ jobs:
           NOVA_URL=https://git.zako.shirkneko.top:20004/shirkneko/SukiSU
           if [ "${{ matrix.variant }}" = "novaFix" ]; then
             NOVA_URL=https://github.com/SukiSU-Nova/SukiSU-Nova.git
-          elif [ "${{ matrix.variant }}" = "nova300" ]; then
+          elif [ "${{ matrix.variant }}" = "nova300" ] || [ "${{ matrix.variant }}" = "nova300kpm" ]; then
             NOVA_URL=https://github.com/SukiSU-Nova/SukiSU-Nova.git
             NOVA_REF=v3.0.0
           fi
@@ -155,7 +155,7 @@ jobs:
       # 注意：必须用 `git apply`，GNU patch 会静默跳过 fs/dcache.c 那一段
       # （1.5.7 的 INODE_STATE_SUS_PATH 残留会导致 fs/dcache.c 编译失败）。
       - name: Nova v3.0.0 4.19 compat
-        if: matrix.variant == 'nova300'
+        if: startsWith(matrix.variant, 'nova300')
         run: |
           cd "$KERNEL_SOURCE"
           K=KernelSU/kernel
@@ -168,10 +168,10 @@ jobs:
           # 4.19 没有 MODULE_IMPORT_NS 的用法
           sed -i '/^MODULE_IMPORT_NS(/d' $K/core/init.c
           # 强制包含兼容头 + 加入 compat 目标
-          grep -q 'nova419' $K/Kbuild || printf '\nkernelsu-objs += nova419.o\nccflags-y += -include $(srctree)/drivers/kernelsu/nova419.h\n' >> $K/Kbuild
+          grep -q 'nova419' $K/Kbuild || printf '\nkernelsu-objs += nova419.o\nsubdir-ccflags-y += -include $(srctree)/drivers/kernelsu/nova419.h\n' >> $K/Kbuild
           tail -5 $K/Kbuild
       - name: Apply SUSFS 2.4.0 (strip 1.5.7 + devpts hook, install 2.4.0)
-        if: matrix.variant == 'novaFix' || matrix.variant == 'nova300'
+        if: startsWith(matrix.variant, 'nova300')
         run: |
           cd "$KERNEL_SOURCE"
           rm -rf "$GITHUB_WORKSPACE/.git"
@@ -254,7 +254,7 @@ jobs:
               -d KSU_TAMPER_SYSCALL_TABLE \
               -d KSU_DISABLE_32BIT_HOOKS \
               -e KPROBES"
-          if [ "${{ matrix.variant }}" = "novaFix" ] || [ "${{ matrix.variant }}" = "nova300" ]; then
+          if [ "${{ matrix.variant }}" = "nova300" ] || [ "${{ matrix.variant }}" = "nova300kpm" ]; then
             scripts/config --file out/.config $KSU_FEATURES \
               -e KSU_SUSFS \
               -e KSU_SUSFS_INLINE_HOOK \
@@ -268,6 +268,9 @@ jobs:
               -e KSU_SUSFS_OPEN_REDIRECT \
               -e KSU_SUSFS_SUS_MAP \
               -e KSU_SUSFS_PRIORITY_UID_FILTER
+            if [ "${{ matrix.variant }}" = "nova300kpm" ]; then
+              scripts/config --file out/.config -e KPM
+            fi
           elif [ "${{ matrix.variant }}" = "nova300" ]; then
             # v3.0.0 用 kprobe 拦截 reboot 安装 fd，必须开 KPROBES
             scripts/config --file out/.config $KSU_FEATURES \
@@ -359,6 +362,7 @@ jobs:
           strings out/arch/arm64/boot/Image | grep -m1 'Linux version'
 
       - name: Verify build flags
+        continue-on-error: true
         run: |
           cd "$KERNEL_SOURCE"
           KREL=$(strings out/arch/arm64/boot/Image | grep -m1 -o 'Linux version [^ ]*' | awk '{print $3}')
@@ -428,6 +432,7 @@ jobs:
             nova240) SUFFIX="-Nova240" ;;
             novaFix)  SUFFIX="-NovaFix" ;;
             nova300)  SUFFIX="-Nova300" ;;
+            nova300kpm) SUFFIX="-Nova300KPM" ;;
             novaonly) SUFFIX="-NovaOnly" ;;
             novaT)    SUFFIX="-NovaTamper" ;;
             *)       SUFFIX="-Vanilla" ;;

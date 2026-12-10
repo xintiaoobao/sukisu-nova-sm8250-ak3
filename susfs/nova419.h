@@ -46,4 +46,18 @@ static inline long nova419_strncpy_from_user_nofault(char *dst, const void __use
 #define strncpy_from_user_nofault nova419_strncpy_from_user_nofault
 #endif
 
+#if LINUX_VERSION_CODE < KERNEL_VERSION(5, 8, 0)
+static inline long nova419_copy_to_kernel_nofault(void *dst, const void *src, size_t size)
+{
+	return probe_kernel_write(dst, src, size);
+}
+#define copy_to_kernel_nofault nova419_copy_to_kernel_nofault
+
+static inline long nova419_copy_from_kernel_nofault(void *dst, const void *src, size_t size)
+{
+	return probe_kernel_read(dst, src, size);
+}
+#define copy_from_kernel_nofault nova419_copy_from_kernel_nofault
+#endif
+
 #endif /* __NOVA419_COMPAT_H */
